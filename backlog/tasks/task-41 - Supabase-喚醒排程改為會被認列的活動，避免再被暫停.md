@@ -4,7 +4,7 @@ title: Supabase 喚醒排程改為會被認列的活動，避免再被暫停
 status: In Progress
 assignee: []
 created_date: '2026-11-25 06:38'
-updated_date: '2026-11-25 06:49'
+updated_date: '2026-12-17 10:51'
 labels:
   - supabase
 dependencies: []
@@ -49,5 +49,10 @@ ordinal: 38000
 created: 2026-11-25 06:49
 ---
 2026-11-25 查證：官方明文（docs/guides/platform/free-project-pausing、kb/faqs/platform/free-project-pausing）——一週內資料庫活動不足即暫停、每天幾次使用者請求通常就夠，門檻未公開；社群經驗（github.com/orgs/supabase/discussions/13121）——只建連線不夠、需真的有交易；推測——RLS 拒絕（42501）的請求未執行查詢故不被認列。做法：private.keepalive 單列心跳表＋public.keepalive() security definer 函式（search_path 鎖定、僅 anon 與 service_role 可執行），排程 POST rpc 且只接受 200＋時間字串。獨立驗收 PASS（pgTAP 96 項全綠、500 次並行仍 1 列）。待：創辦人 db push、git push、觀察 14 天。
+---
+
+created: 2026-12-17 10:51
+---
+2026-12-17 第二次暫停：11-26～12-03 每日一次心跳寫入皆成功，12-04 前後專案仍被暫停（排程自 12-05 起失敗），推翻「每日一次真寫入就夠」的推測。創辦人 12-17 恢復專案，排程改為每 4 小時、每次 5 個請求（約 30 個/日）。官方：通常每天幾次請求就夠、不保證、門檻未公開。觀察期重新起算，12-24、12-27、12-31 各檢查一次。若仍被暫停，不再調次數，改在付費與換平台間裁示。
 ---
 <!-- COMMENTS:END -->

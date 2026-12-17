@@ -1,12 +1,13 @@
-# Supabase 免費方案閒置 7 天會暫停：官方以「使用者資料庫活動」判定。每日以 anon 呼叫 rpc/keepalive，
+# Supabase 免費方案閒置 7 天會暫停：官方以「使用者資料庫活動」判定，門檻未公開，只說通常每天幾次請求就夠、
+# 不保證。所以每 4 小時跑一次、每次以 anon 呼叫 rpc/keepalive 5 次；
 # 函式在資料庫內真的寫一筆心跳（TASK-41 migration），只有 HTTP 200 且回傳時間字串才算成功，其他一律失敗。
-# 舊做法查 profiles 被 RLS 拒絕（42501）雖每日「成功」，專案仍於 2026-11-23 被暫停。
+# 已知不夠的做法：每日一次被 RLS 拒絕的查詢（2026-11-23 被暫停）、每日一次真寫入（2026-12-04 前後被暫停）。
 # 只在設了 repo variables SUPABASE_URL、SUPABASE_ANON_KEY 的 repo 執行（兩者都是前端公開值）。
 name: Supabase keepalive
 
 on:
   schedule:
-    - cron: '17 19 * * *' # 台北 03:17
+    - cron: '17 */4 * * *'
   workflow_dispatch:
 
 permissions: {}
@@ -15,15 +16,19 @@ jobs:
   ping:
     if: ${{ vars.SUPABASE_URL != '' && vars.SUPABASE_ANON_KEY != '' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 10
     steps:
       - name: Write heartbeat
         env:
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
         run: |
-          code=$(curl -sS -o body.txt -w '%{http_code}' --retry 3 --retry-all-errors --max-time 30 \
-            -X POST -H "apikey: $SUPABASE_ANON_KEY" -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
-            -H 'Content-Type: application/json' -d '{}' "$SUPABASE_URL/rest/v1/rpc/keepalive") || code=000
-          echo "HTTP $code $(cut -c1-120 body.txt)"
-          [ "$code" = 200 ] && grep -Eq '^"[0-9]{4}-[0-9]{2}-[0-9]{2}T' body.txt
+          for i in 1 2 3 4 5; do
+            : > body.txt
+            code=$(curl -sS -o body.txt -w '%{http_code}' --retry 3 --retry-all-errors --max-time 30 \
+              -X POST -H "apikey: $SUPABASE_ANON_KEY" -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
+              -H 'Content-Type: application/json' -d '{}' "$SUPABASE_URL/rest/v1/rpc/keepalive") || code=000
+            echo "$i/5 HTTP $code $(cut -c1-120 body.txt)"
+            if [ "$code" != 200 ] || ! grep -Eq '^"[0-9]{4}-[0-9]{2}-[0-9]{2}T' body.txt; then exit 1; fi
+            sleep 5
+          done

@@ -137,7 +137,7 @@ npx wrangler pages deploy dist --project-name <你的專案名>
 
 ### 4. 免費方案的暫停
 
-Supabase 免費方案的專案閒置 7 天會自動暫停。正式營運的站需要定期有請求（例如每日排程呼叫一次 API）或改用付費方案。
+Supabase 免費方案的專案閒置 7 天會自動暫停。正式營運的站需要定期有請求（每天呼叫一次不夠，做法可參考 `.github/workflows/supabase-keepalive.yml`，但官方不保證）或改用付費方案。
 
 ## 本機模擬完整部署
 

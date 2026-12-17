@@ -22,7 +22,7 @@ app ──（使用者自帶金鑰，瀏覽器直呼）──> OpenRouter
 
 ## 共用基礎設施
 
-- Supabase：PostgreSQL＋Auth＋Row Level Security；免費方案閒置 7 天會暫停，官方站需每日喚醒排程
+- Supabase：PostgreSQL＋Auth＋Row Level Security；免費方案閒置 7 天會暫停，官方站靠定時喚醒排程（`.github/workflows/supabase-keepalive.yml`）
 - Cloudflare Pages：前端靜態部署
 - 伺服器端**不碰** OpenRouter 金鑰、**不收**錄音
 
